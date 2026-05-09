@@ -7,6 +7,7 @@ import { deliverEvent } from './webhook';
 const THRESHOLD = 0.20;
 
 let monitorInterval: ReturnType<typeof setInterval> | null = null;
+let isRunning = false;
 
 function generateAlertId(): string {
   return `alert-${randomBytes(4).toString('hex')}`;
@@ -51,7 +52,7 @@ function evaluateAlerts(): void {
   const downProxies = proxies.filter(p => p.status === 'down');
   const down = downProxies.length;
   const failureRate = down / total;
-  const downIds = downProxies.map(p => p.id);
+  const downIds = downProxies.map(p => p.id).sort();
 
   const activeAlert = store.alerts.find(a => a.status === 'active');
 
@@ -83,16 +84,30 @@ function evaluateAlerts(): void {
 }
 
 async function runChecks(): Promise<void> {
-  const proxies = Array.from(store.proxyPool.values());
-  if (proxies.length === 0) return;
-  await Promise.all(proxies.map(probeProxy));
-  evaluateAlerts();
+  if (isRunning) {
+    console.warn('[monitor] previous cycle still running, skipping this tick');
+    return;
+  }
+  isRunning = true;
+  try {
+    const proxies = Array.from(store.proxyPool.values());
+    if (proxies.length === 0) return;
+    await Promise.all(proxies.map(probeProxy));
+    evaluateAlerts();
+  } finally {
+    isRunning = false;
+  }
 }
 
 export function startMonitor(): void {
   if (monitorInterval !== null) clearInterval(monitorInterval);
   const intervalMs = store.config.check_interval_seconds * 1000;
+  console.log(`[monitor] starting with interval=${intervalMs}ms timeout=${store.config.request_timeout_ms}ms`);
   monitorInterval = setInterval(() => {
     runChecks().catch(err => console.error('[monitor] check error:', err));
   }, intervalMs);
+  // Run an immediate first check so detection latency does not include a full interval.
+  setImmediate(() => {
+    runChecks().catch(err => console.error('[monitor] initial check error:', err));
+  });
 }

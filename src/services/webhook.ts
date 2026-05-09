@@ -2,8 +2,13 @@ import axios from 'axios';
 import { store } from '../store';
 import { Alert } from '../types';
 
-const RETRY_DELAY_MS = 5000;
+const RETRY_DELAY_MS = 3000;
+const REQUEST_TIMEOUT_MS = 8000;
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
+
+function logSafe(url: string): string {
+  try { const u = new URL(url); return `${u.protocol}//${u.host}${u.pathname}`; } catch { return '<invalid url>'; }
+}
 
 export type AlertEventType = 'alert.fired' | 'alert.resolved';
 
@@ -98,20 +103,25 @@ async function attemptDelivery(url: string, payload: unknown, key: string): Prom
   if (inFlightEvents.has(key)) return;
 
   inFlightEvents.add(key);
+  console.log(`[webhook] POST start  key=${key} url=${logSafe(url)}`);
   try {
     const res = await axios.post(url, payload, {
       headers: { 'Content-Type': 'application/json' },
-      timeout: 10000,
+      timeout: REQUEST_TIMEOUT_MS,
       validateStatus: null,
     });
     if (TRANSIENT_STATUSES.has(res.status)) {
+      console.warn(`[webhook] POST 5xx    key=${key} status=${res.status} → retry in ${RETRY_DELAY_MS}ms`);
       scheduleRetry(url, payload, key);
       return;
     }
     inFlightEvents.delete(key);
     store.deliveredEvents.add(key);
     store.metrics.webhook_deliveries += 1;
-  } catch {
+    console.log(`[webhook] POST ok     key=${key} status=${res.status} (deliveries=${store.metrics.webhook_deliveries})`);
+  } catch (err) {
+    const e = err as { code?: string; message?: string };
+    console.error(`[webhook] POST error  key=${key} code=${e.code ?? 'unknown'} msg=${e.message ?? String(err)} → retry in ${RETRY_DELAY_MS}ms`);
     scheduleRetry(url, payload, key);
   }
 }
