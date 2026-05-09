@@ -13,9 +13,14 @@ function generateAlertId(): string {
   return `alert-${randomBytes(4).toString('hex')}`;
 }
 
+function nowIso(): string {
+  // Strict ISO 8601 UTC, no fractional seconds, matching spec examples like "2026-04-24T10:20:00Z"
+  return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
 async function probeProxy(proxy: ProxyState): Promise<void> {
   const { request_timeout_ms } = store.config;
-  const now = new Date().toISOString();
+  const now = nowIso();
   let isUp = false;
 
   try {
@@ -65,7 +70,7 @@ function evaluateAlerts(): void {
       failed_proxies: down,
       failed_proxy_ids: [...downIds],
       threshold: THRESHOLD,
-      fired_at: new Date().toISOString(),
+      fired_at: nowIso(),
       resolved_at: null,
       message: 'Proxy pool failure rate exceeded threshold',
     };
@@ -75,7 +80,7 @@ function evaluateAlerts(): void {
     activeAlert.failed_proxies = down;
     activeAlert.failed_proxy_ids = [...downIds];
     activeAlert.status = 'resolved';
-    activeAlert.resolved_at = new Date().toISOString();
+    activeAlert.resolved_at = nowIso();
     deliverEvent('alert.resolved', activeAlert);
   } else if (activeAlert) {
     activeAlert.failed_proxies = down;
