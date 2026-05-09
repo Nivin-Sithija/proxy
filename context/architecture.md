@@ -46,3 +46,6 @@
 6. Replacing or clearing the proxy pool must not delete or modify existing alerts
 7. `alert_id` is stable for the lifetime of an alert — it never changes after being minted
 8. Exactly one successful webhook delivery per event per receiver — no duplicates even during a sustained breach
+9. When `check_interval_seconds` changes via `POST /config`, the current interval must be **cleared and restarted** immediately with the new cadence — not applied on the next natural tick
+10. During a re-breach, webhook events must be delivered **in order**: `alert.fired` (old alert), then `alert.resolved` (old alert), then `alert.fired` (new alert) — never out of sequence
+11. For an **active** alert, `failed_proxy_ids` and `failed_proxies` count must be updated each monitor cycle to reflect the current set of down proxies. `total_proxies` is a **fire-time snapshot** and must not change after the alert is minted

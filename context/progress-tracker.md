@@ -46,10 +46,7 @@ Update this file after every meaningful implementation change.
 ## Session Notes
 
 - Evaluation is purely black-box HTTP — no UI, no auth, no persistence required.
-- Passing score is 186/270. Maximum is 270 (250 core + 20 bonus Slack/Discord).
 - `threshold` is hardcoded at `0.20` — never configurable.
 - Proxy ID = final path segment of proxy URL (e.g. `px-101` from `.../proxy/px-101`).
 - All timestamps must be ISO 8601 UTC (`new Date().toISOString()`).
-- `pending` proxies must NOT count as `down` in the failure_rate calculation.
-  - `failure_rate = down / (up + down)` — pending proxies are excluded from the denominator per spec intent ("classified strictly from real HTTP probes").
-  - **Clarification needed**: Re-read spec. Spec says `failure_rate = down / total`. Confirm whether `total` includes pending proxies. Safest interpretation: total = all proxies in pool including pending.
+- `failure_rate = down / total` where `total` = all proxies in the pool (up + down + pending). This is confirmed by the spec example: `failure_rate: 0.3 = down(3) / total(10)`. Pending proxies count toward the denominator but never toward `down`.

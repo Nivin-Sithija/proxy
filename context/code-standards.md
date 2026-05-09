@@ -30,9 +30,18 @@
 - `DELETE /proxies` returns `204 No Content` — empty body
 - `GET /proxies/{id}` and `GET /proxies/{id}/history` return `404` for unknown IDs
 - `GET /proxies/{id}/history` response body is a **JSON array**, not an object
-- `failure_rate = down_count / total_count`; `0` if the pool is empty
+- `failure_rate = down_count / total_count`; `0` if the pool is empty; `total_count` = all proxies in pool (up + down + pending)
 - `threshold` is always `0.20` — hardcoded, never configurable
 - `consecutive_failures` resets to `0` when a proxy transitions back to `up`
+- `uptime_percentage = (up_check_count / total_checks) * 100` — derived from the proxy's check history; `0` if no checks yet
+- `last_checked_at` is `null` for proxies with `status: "pending"` (not yet probed)
+- `GET /proxies` top-level aggregate must include `total`, `up`, `down`, `failure_rate`; there is no required `pending` summary count field
+
+## Webhook Payload Shapes
+
+- `alert.fired` payload: `{ event, alert_id, fired_at, failure_rate, total_proxies, failed_proxies, failed_proxy_ids, threshold, message }`
+- `alert.resolved` payload: `{ event, alert_id, resolved_at }` — **only these three fields**; not the full alert object
+- For Slack/Discord integrations, when delivering `alert.resolved`, look up the alert by `alert_id` to populate the required fields (e.g. `Fired At`, `Failure Rate`)
 
 ## Alert and Webhook Logic
 
