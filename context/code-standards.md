@@ -6,7 +6,9 @@
 - Fix root causes — do not add workarounds around broken invariants
 - Unknown fields in any JSON request body must be accepted and silently ignored — never cause a 400
 - All timestamps are ISO 8601 UTC strings (e.g. `2026-04-24T10:15:30Z`) — use `new Date().toISOString()`
+- All request and response bodies are JSON — `Content-Type: application/json` on every response; parse every request body as JSON
 - Proxy IDs are extracted from the final path segment of the proxy URL — no other derivation
+- The same proxy ID must appear consistently across `POST /proxies`, `GET /proxies`, `GET /proxies/{id}`, `GET /proxies/{id}/history`, `failed_proxy_ids` on alerts, and every webhook payload that mentions a failing proxy — the ID never changes once assigned
 
 ## TypeScript
 
