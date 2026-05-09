@@ -102,10 +102,13 @@ async function attemptDelivery(url: string, payload: unknown, key: string): Prom
   if (store.deliveredEvents.has(key)) return;
   if (inFlightEvents.has(key)) return;
 
+  // Upgrade http → https to avoid 301 redirect which changes POST to GET (405)
+  const safeUrl = url.replace(/^http:\/\//, 'https://');
+
   inFlightEvents.add(key);
-  console.log(`[webhook] POST start  key=${key} url=${logSafe(url)}`);
+  console.log(`[webhook] POST start  key=${key} url=${logSafe(safeUrl)}`);
   try {
-    const res = await axios.post(url, payload, {
+    const res = await axios.post(safeUrl, payload, {
       headers: { 'Content-Type': 'application/json' },
       timeout: REQUEST_TIMEOUT_MS,
       validateStatus: null,
