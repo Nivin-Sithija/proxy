@@ -85,6 +85,7 @@ function evaluateAlerts(): void {
   } else if (activeAlert) {
     activeAlert.failed_proxies = down;
     activeAlert.failed_proxy_ids = [...downIds];
+    deliverEvent('alert.fired', activeAlert);
   }
 }
 
