@@ -4,6 +4,7 @@ import { Alert } from '../types';
 
 const RETRY_DELAY_MS = 3000;
 const REQUEST_TIMEOUT_MS = 8000;
+const MAX_RETRIES = 5;
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 
 function logSafe(url: string): string {
@@ -91,14 +92,19 @@ function buildDiscordPayload(event: AlertEventType, alert: Alert) {
   };
 }
 
-function scheduleRetry(url: string, payload: unknown, key: string): void {
+function scheduleRetry(url: string, payload: unknown, key: string, attempt: number): void {
+  if (attempt >= MAX_RETRIES) {
+    console.warn(`[webhook] GIVE UP   key=${key} after ${attempt} attempts`);
+    inFlightEvents.delete(key);
+    return;
+  }
   setTimeout(() => {
     inFlightEvents.delete(key);
-    void attemptDelivery(url, payload, key);
+    void attemptDelivery(url, payload, key, attempt + 1);
   }, RETRY_DELAY_MS);
 }
 
-async function attemptDelivery(url: string, payload: unknown, key: string): Promise<void> {
+async function attemptDelivery(url: string, payload: unknown, key: string, attempt = 1): Promise<void> {
   if (store.deliveredEvents.has(key)) return;
   if (inFlightEvents.has(key)) return;
 
@@ -117,8 +123,8 @@ async function attemptDelivery(url: string, payload: unknown, key: string): Prom
       validateStatus: null,
     });
     if (TRANSIENT_STATUSES.has(res.status)) {
-      console.warn(`[webhook] POST 5xx    key=${key} status=${res.status} → retry in ${RETRY_DELAY_MS}ms`);
-      scheduleRetry(url, payload, key);
+      console.warn(`[webhook] POST 5xx    key=${key} status=${res.status} attempt=${attempt} → retry in ${RETRY_DELAY_MS}ms`);
+      scheduleRetry(url, payload, key, attempt);
       return;
     }
     inFlightEvents.delete(key);
@@ -127,8 +133,8 @@ async function attemptDelivery(url: string, payload: unknown, key: string): Prom
     console.log(`[webhook] POST ok     key=${key} status=${res.status} (deliveries=${store.metrics.webhook_deliveries})`);
   } catch (err) {
     const e = err as { code?: string; message?: string };
-    console.error(`[webhook] POST error  key=${key} code=${e.code ?? 'unknown'} msg=${e.message ?? String(err)} → retry in ${RETRY_DELAY_MS}ms`);
-    scheduleRetry(url, payload, key);
+    console.error(`[webhook] POST error  key=${key} code=${e.code ?? 'unknown'} attempt=${attempt} → retry in ${RETRY_DELAY_MS}ms`);
+    scheduleRetry(url, payload, key, attempt);
   }
 }
 
