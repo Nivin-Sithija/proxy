@@ -10,7 +10,6 @@ import { startMonitor } from './services/monitor';
 const app = express();
 app.use(express.json());
 
-// ── Request / Response logger ────────────────────────────────────────────────
 app.use((req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
   const bodyLog =
@@ -23,7 +22,6 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   });
   next();
 });
-// ─────────────────────────────────────────────────────────────────────────────
 
 app.use(healthConfigRouter);
 app.use(proxiesRouter);

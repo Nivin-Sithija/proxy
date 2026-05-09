@@ -108,11 +108,9 @@ async function attemptDelivery(url: string, payload: unknown, key: string, attem
   if (store.deliveredEvents.has(key)) return;
   if (inFlightEvents.has(key)) return;
 
-  // Upgrade http → https for remote hosts (avoids 301 redirect that turns POST into GET → 405).
-  // Keep localhost / 127.0.0.1 as-is so local test servers still work.
-  const safeUrl = /^http:\/\/(localhost|127\.0\.0\.1)([:\/]|$)/.test(url)
+  const safeUrl = /^http:\/\/(localhost|127\.0\.0\.1)([:/]|$)/.test(url)
     ? url
-    : url.replace(/^http:\/\//, 'https://');
+    : url.replace(/^http:\/\//, 'https://'); // Upgrade http → https for remote hosts
 
   inFlightEvents.add(key);
   console.log(`[webhook] POST start  key=${key} url=${logSafe(safeUrl)}`);

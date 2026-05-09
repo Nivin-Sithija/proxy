@@ -2,3 +2,7 @@ node_modules/
 dist/
 .env
 *.log
+AGENT.md
+context/
+tests/
+ProxyMaze26_Challenge.md

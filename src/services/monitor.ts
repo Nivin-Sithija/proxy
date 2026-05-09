@@ -14,7 +14,6 @@ function generateAlertId(): string {
 }
 
 function nowIso(): string {
-  // Strict ISO 8601 UTC, no fractional seconds, matching spec examples like "2026-04-24T10:20:00Z"
   return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
@@ -112,7 +111,6 @@ export function startMonitor(): void {
   monitorInterval = setInterval(() => {
     runChecks().catch(err => console.error('[monitor] check error:', err));
   }, intervalMs);
-  // Run an immediate first check so detection latency does not include a full interval.
   setImmediate(() => {
     runChecks().catch(err => console.error('[monitor] initial check error:', err));
   });
