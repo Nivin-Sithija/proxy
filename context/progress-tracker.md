@@ -4,31 +4,34 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Not started
+- Implementation complete — all 13 endpoints built, tested, and passing build.
 
 ## Current Goal
 
-- Set up project skeleton: `package.json`, `tsconfig.json`, `src/index.ts`, `src/store`, `src/types`
+- Deploy to DigitalOcean and submit for evaluation.
 
 ## Completed
 
-- None yet.
+- **Project skeleton** — `package.json`, `tsconfig.json`, `Dockerfile`, `.dockerignore`, `.gitignore`
+- **Ch.01** — `GET /health`
+- **Ch.02–03** — `POST /config`, `GET /config` (interval restarts immediately on change)
+- **Ch.04–05** — `POST /proxies`, `GET /proxies` + background `setInterval` monitor loop
+- **Ch.06–07** — `GET /proxies/{id}` (with `uptime_percentage`), `GET /proxies/{id}/history`
+- **Ch.08** — `DELETE /proxies` (204, alerts preserved)
+- **Ch.09 + alert engine** — `GET /alerts` + fire/resolve logic in monitor loop, at-most-one active alert invariant
+- **Ch.10** — `POST /webhooks` + delivery with retry on 500/502/503/504, dedup via `deliveredEvents` Set
+- **Ch.11** — `POST /integrations` + Slack and Discord payload builders (bonus +20 pts)
+- **Ch.12** — `GET /metrics`
+- **Smoke tested** — all endpoints verified locally; monitor loop, alert fire/resolve, and history all confirmed working.
 
 ## In Progress
 
-- None yet.
+- None.
 
 ## Next Up
 
-1. **Project skeleton** — `package.json` (Express, axios, TypeScript, ts-node), `tsconfig.json`, `src/index.ts`, `src/store/index.ts`, `src/types/index.ts`
-2. **Ch.01–03** — `GET /health`, `POST /config`, `GET /config` (10 pts)
-3. **Ch.04–05** — `POST /proxies`, `GET /proxies` + background monitor loop (45 + 30 pts)
-4. **Ch.06–07** — `GET /proxies/{id}`, `GET /proxies/{id}/history` (part of pool observability)
-5. **Ch.08** — `DELETE /proxies` (4 pts, trivial)
-6. **Ch.09 + alert engine** — `GET /alerts` + alert fire/resolve logic inside monitor loop (90 + 20 pts)
-7. **Ch.10** — `POST /webhooks` + webhook delivery with retry (part of alert score)
-8. **Ch.11** — `POST /integrations` + Slack and Discord payloads (bonus +20 pts)
-9. **Ch.12** — `GET /metrics` (part of observability score)
+1. Deploy to DigitalOcean (App Platform or Droplet + Docker)
+2. Submit for evaluation
 
 ## Open Questions
 
